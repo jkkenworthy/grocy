@@ -51,7 +51,10 @@ templates.env.filters["amount"] = _fmt_amount
 
 def render(request: Request, template: str, status: int = 200, **ctx) -> HTMLResponse:
     cfg = cfg_of(request)
-    ctx.update(request=request, cfg=cfg, user=getattr(request.state, "user", None), flash=request.query_params.get("msg"))
+    ctx.update(
+        request=request, cfg=cfg, user=getattr(request.state, "user", None), flash=request.query_params.get("msg"),
+        base=getattr(request.state, "base", ""),
+    )
     return templates.TemplateResponse(request, template, ctx, status_code=status)
 
 
@@ -79,12 +82,21 @@ def _opt_float(value):
 
 # ===================================================================== login
 
+ENTRY_PAGES = {
+    "stock": "/stockoverview",
+    "shoppinglist": "/shoppinglist",
+    "recipes": "/recipes",
+    "chores": "/choresoverview",
+    "tasks": "/tasks",
+    "batteries": "/batteriesoverview",
+}
+
 
 @router.get("/", include_in_schema=False)
 def root(request: Request):
     if request.state.user is None:
         return RedirectResponse("/login", status_code=302)
-    return RedirectResponse("/stockoverview", status_code=302)
+    return RedirectResponse(ENTRY_PAGES.get(cfg_of(request).entry_page, "/stockoverview"), status_code=302)
 
 
 @router.get("/login", include_in_schema=False)

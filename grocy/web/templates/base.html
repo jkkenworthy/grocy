@@ -4,51 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Grocy{% endblock %} | Grocy</title>
-<link rel="stylesheet" href="/static/grocy.css">
+<link rel="stylesheet" href="{{ base }}/static/grocy.css">
 </head>
 <body>
 {% if user %}
 <nav class="sidebar">
-  <a class="brand" href="/stockoverview">grocy</a>
+  <a class="brand" href="{{ base }}/stockoverview">grocy</a>
   {% if cfg.feature_flag_stock %}
   <div class="group">Stock</div>
-  <a href="/stockoverview">Stock overview</a>
-  <a href="/purchase">Purchase</a>
-  <a href="/consume">Consume</a>
-  <a href="/open">Open</a>
-  <a href="/transfer">Transfer</a>
-  <a href="/inventory">Inventory</a>
-  <a href="/stockentries">Stock entries</a>
-  <a href="/stockjournal">Journal</a>
+  <a href="{{ base }}/stockoverview">Stock overview</a>
+  <a href="{{ base }}/purchase">Purchase</a>
+  <a href="{{ base }}/consume">Consume</a>
+  <a href="{{ base }}/open">Open</a>
+  <a href="{{ base }}/transfer">Transfer</a>
+  <a href="{{ base }}/inventory">Inventory</a>
+  <a href="{{ base }}/stockentries">Stock entries</a>
+  <a href="{{ base }}/stockjournal">Journal</a>
   {% endif %}
-  {% if cfg.feature_flag_shoppinglist %}<a href="/shoppinglist">Shopping list</a>{% endif %}
-  {% if cfg.feature_flag_recipes %}<a href="/recipes">Recipes</a>{% endif %}
-  {% if cfg.feature_flag_chores %}<a href="/choresoverview">Chores</a>{% endif %}
-  {% if cfg.feature_flag_batteries %}<a href="/batteriesoverview">Batteries</a>{% endif %}
-  {% if cfg.feature_flag_tasks %}<a href="/tasks">Tasks</a>{% endif %}
+  {% if cfg.feature_flag_shoppinglist %}<a href="{{ base }}/shoppinglist">Shopping list</a>{% endif %}
+  {% if cfg.feature_flag_recipes %}<a href="{{ base }}/recipes">Recipes</a>{% endif %}
+  {% if cfg.feature_flag_chores %}<a href="{{ base }}/choresoverview">Chores</a>{% endif %}
+  {% if cfg.feature_flag_batteries %}<a href="{{ base }}/batteriesoverview">Batteries</a>{% endif %}
+  {% if cfg.feature_flag_tasks %}<a href="{{ base }}/tasks">Tasks</a>{% endif %}
   <div class="group">Master data</div>
-  <a href="/masterdata/products">Products</a>
-  <a href="/masterdata/locations">Locations</a>
-  <a href="/masterdata/shopping_locations">Stores</a>
-  <a href="/masterdata/quantity_units">Quantity units</a>
-  <a href="/masterdata/quantity_unit_conversions">QU conversions</a>
-  <a href="/masterdata/product_groups">Product groups</a>
-  <a href="/masterdata/product_barcodes">Barcodes</a>
-  <a href="/masterdata/shopping_lists">Shopping lists</a>
-  <a href="/masterdata/recipes">Recipes</a>
-  <a href="/masterdata/recipes_pos">Recipe ingredients</a>
-  <a href="/masterdata/chores">Chores</a>
-  <a href="/masterdata/batteries">Batteries</a>
-  <a href="/masterdata/tasks">Tasks</a>
-  <a href="/masterdata/task_categories">Task categories</a>
-  <a href="/masterdata/equipment">Equipment</a>
-  <a href="/masterdata/userfields">Userfields</a>
+  <a href="{{ base }}/masterdata/products">Products</a>
+  <a href="{{ base }}/masterdata/locations">Locations</a>
+  <a href="{{ base }}/masterdata/shopping_locations">Stores</a>
+  <a href="{{ base }}/masterdata/quantity_units">Quantity units</a>
+  <a href="{{ base }}/masterdata/quantity_unit_conversions">QU conversions</a>
+  <a href="{{ base }}/masterdata/product_groups">Product groups</a>
+  <a href="{{ base }}/masterdata/product_barcodes">Barcodes</a>
+  <a href="{{ base }}/masterdata/shopping_lists">Shopping lists</a>
+  <a href="{{ base }}/masterdata/recipes">Recipes</a>
+  <a href="{{ base }}/masterdata/recipes_pos">Recipe ingredients</a>
+  <a href="{{ base }}/masterdata/chores">Chores</a>
+  <a href="{{ base }}/masterdata/batteries">Batteries</a>
+  <a href="{{ base }}/masterdata/tasks">Tasks</a>
+  <a href="{{ base }}/masterdata/task_categories">Task categories</a>
+  <a href="{{ base }}/masterdata/equipment">Equipment</a>
+  <a href="{{ base }}/masterdata/userfields">Userfields</a>
   <div class="group">Settings</div>
-  <a href="/users">Users</a>
-  <a href="/manageapikeys">API keys</a>
-  <a href="/api/docs">REST API browser</a>
-  <a href="/about">About</a>
-  <a href="/logout">Logout ({{ user.username }})</a>
+  <a href="{{ base }}/users">Users</a>
+  <a href="{{ base }}/manageapikeys">API keys</a>
+  <a href="{{ base }}/api/docs">REST API browser</a>
+  <a href="{{ base }}/about">About</a>
+  <a href="{{ base }}/logout">Logout ({{ user.username }})</a>
 </nav>
 {% endif %}
 <main class="{{ 'with-sidebar' if user else '' }}">

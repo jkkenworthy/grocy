@@ -11,7 +11,7 @@
   {% for r in rows %}
     <tr class="{{ 'undone' if r.undone }}"><td>{{ r.product_name }}</td><td>{{ r.amount|amount }}</td><td>{{ r.row_created_timestamp }}</td>
     <td>{{ r.transaction_type }}{% if r.spoiled %} (spoiled){% endif %}</td><td>{{ r.location_name or '' }}</td><td>{{ r.user_name or '' }}</td>
-    <td>{% if not r.undone %}<form method="post" action="/stockjournal/undo/{{ r.id }}"><button>Undo</button></form>{% else %}undone{% endif %}</td></tr>
+    <td>{% if not r.undone %}<form method="post" action="{{ base }}/stockjournal/undo/{{ r.id }}"><button>Undo</button></form>{% else %}undone{% endif %}</td></tr>
   {% else %}<tr><td colspan="7">No bookings yet</td></tr>{% endfor %}
   </tbody>
 </table>

@@ -7,9 +7,12 @@ optionally, from ``<data path>/config.json``. Environment variables win.
 from __future__ import annotations
 
 import json
+import logging
 import os
 from dataclasses import dataclass, field, fields
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -74,6 +77,14 @@ class Config:
     currency: str = "USD"
     energy_unit: str = "kcal"
     base_path: str = ""
+    # Name of a request header holding the URL prefix the app is served under,
+    # e.g. "X-Ingress-Path" behind Home Assistant ingress. Only set this when a
+    # reverse proxy always sets (or strips) that header.
+    base_path_header: str = ""
+    # Name of a request header holding the username of an already authenticated
+    # user (reverse proxy authentication). Unknown users are created on first use.
+    # Only set this when a reverse proxy always sets (or strips) that header.
+    reverse_proxy_auth_header: str = ""
     entry_page: str = "stock"
     disable_auth: bool = False
     api_key_header_name: str = "GROCY-API-KEY"
@@ -127,13 +138,21 @@ class Config:
         return out
 
 
-def _coerce(value: str, current):
+def _coerce(name: str, value: str, current):
     if isinstance(current, bool):
         return value.strip().lower() in ("1", "true", "yes", "on")
     if isinstance(current, int):
         return int(value)
     if isinstance(current, (list, dict)):
-        return json.loads(value)
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            log.warning("Ignoring GROCY_%s: not valid JSON", name.upper())
+            return current
+        if not isinstance(parsed, type(current)):
+            log.warning("Ignoring GROCY_%s: expected a JSON %s", name.upper(), type(current).__name__)
+            return current
+        return parsed
     return value
 
 
@@ -155,7 +174,7 @@ def load_config(**overrides) -> Config:
     for f in fields(cfg):
         env = os.environ.get("GROCY_" + f.name.upper())
         if env is not None and f.name != "data_path":
-            setattr(cfg, f.name, _coerce(env, getattr(cfg, f.name)))
+            setattr(cfg, f.name, _coerce(f.name, env, getattr(cfg, f.name)))
 
     for key, value in overrides.items():
         setattr(cfg, key, value)

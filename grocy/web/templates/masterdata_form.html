@@ -24,6 +24,6 @@
         {% if c.notnull and c.dflt_value is none %}required{% endif %}></label>
   {% endif %}
 {% endfor %}
-  <button type="submit">Save</button> <a href="/masterdata/{{ entity }}">Cancel</a>
+  <button type="submit">Save</button> <a href="{{ base }}/masterdata/{{ entity }}">Cancel</a>
 </form>
 {% endblock %}

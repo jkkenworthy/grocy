@@ -2,14 +2,14 @@
 {% block title %}Tasks{% endblock %}
 {% block content %}
 <h1>Tasks</h1>
-<p><a href="/masterdata/tasks/new">Add task</a> | <a href="/tasks?show_done={{ 0 if show_done else 1 }}">{{ 'Hide' if show_done else 'Show' }} done tasks</a></p>
+<p><a href="{{ base }}/masterdata/tasks/new">Add task</a> | <a href="{{ base }}/tasks?show_done={{ 0 if show_done else 1 }}">{{ 'Hide' if show_done else 'Show' }} done tasks</a></p>
 <table>
   <thead><tr><th></th><th>Task</th><th>Due</th><th>Category</th><th>Assigned to</th></tr></thead>
   <tbody>
   {% for t in rows %}
     <tr class="{{ 'done' if t.done }} {{ 'row-bad' if t.due_date and t.due_date < today and not t.done }}">
-      <td><form method="post" action="/tasks/{{ t.id }}/{{ 'undo' if t.done else 'complete' }}"><button>{{ 'Undo' if t.done else 'Done' }}</button></form></td>
-      <td><a href="/masterdata/tasks/{{ t.id }}">{{ t.name }}</a></td><td>{{ t.due_date or '' }}</td>
+      <td><form method="post" action="{{ base }}/tasks/{{ t.id }}/{{ 'undo' if t.done else 'complete' }}"><button>{{ 'Undo' if t.done else 'Done' }}</button></form></td>
+      <td><a href="{{ base }}/masterdata/tasks/{{ t.id }}">{{ t.name }}</a></td><td>{{ t.due_date or '' }}</td>
       <td>{{ t.category.name if t.category }}</td><td>{{ t.assigned_to_user.display_name if t.assigned_to_user }}</td>
     </tr>
   {% else %}<tr><td colspan="5">No tasks</td></tr>{% endfor %}

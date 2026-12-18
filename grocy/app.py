@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import re
+import secrets
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -23,12 +25,13 @@ from .services.auth import (
     ApiKeyService,
     SessionService,
 )
-from .services.users import resolve_user_setting
+from .services.users import UsersService, resolve_user_setting
 from .util import GrocyError
 
 log = logging.getLogger(__name__)
 
 PUBLIC_PATHS = {"/", "/login", "/favicon.ico", "/manifest"}
+BASE_PATH_RE = re.compile(r"^(/[A-Za-z0-9._~%!$&'()*+,;=:@-]+)*$")
 STATIC_DIR = Path(__file__).parent / "web" / "static"
 
 
@@ -36,11 +39,51 @@ def open_db(cfg: Config) -> Database:
     return Database(str(cfg.db_path), lambda db, uid, key: resolve_user_setting(db, cfg, uid, key))
 
 
+def base_path_of(request: Request, cfg: Config) -> str:
+    """URL prefix the app is served under: from the configured header, else ``base_path``."""
+    base = cfg.base_path
+    if cfg.base_path_header:
+        header = request.headers.get(cfg.base_path_header)
+        if header:
+            base = header
+    base = base.rstrip("/")
+    if not BASE_PATH_RE.match(base):
+        log.warning("Ignoring invalid base path %r", base)
+        return ""
+    return base
+
+
+def with_base(location: str, base: str) -> str:
+    """Prefix an app-absolute URL ("/x", not "//host/x") with the base path."""
+    if base and location.startswith("/") and not location.startswith("//"):
+        return base + location
+    return location
+
+
+def reverse_proxy_user(request: Request, db: Database, cfg: Config):
+    """The user named by the reverse proxy auth header, created on first use."""
+    if not cfg.reverse_proxy_auth_header:
+        return None
+    username = (request.headers.get(cfg.reverse_proxy_auth_header) or "").strip()
+    if not username:
+        return None
+    user = db.fetchone("SELECT * FROM users WHERE username = ?", (username,))
+    if user is None:
+        log.info("Creating user %r from the reverse proxy auth header", username)
+        UsersService(db, cfg).create_user(username, "", "", secrets.token_urlsafe(32))
+        user = db.fetchone("SELECT * FROM users WHERE username = ?", (username,))
+    return user
+
+
 def authenticate(request: Request, db: Database, cfg: Config):
     """Returns (user, cookie_to_set) or (None, None)."""
     sessions = SessionService(db, cfg)
     if cfg.mode in ("dev", "demo") or cfg.disable_auth:
         return sessions.get_default_user(), None
+
+    user = reverse_proxy_user(request, db, cfg)
+    if user is not None:
+        return user, None
 
     user = sessions.get_user_by_valid_token(SESSION_TOKEN_TYPE_ACCESS, request.cookies.get(SESSION_COOKIE_ACCESS))
     if user is not None:
@@ -87,6 +130,8 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         if path.startswith("/static/") or (is_api and request.method == "OPTIONS"):
             return await call_next(request)
 
+        base = base_path_of(request, cfg)
+        request.state.base = base
         db = open_db(cfg)
         request.state.db = db
         request.state.user = None
@@ -97,13 +142,16 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             if user is None and not public:
                 if is_api:
                     return Response(status_code=401)
-                return RedirectResponse(cfg.base_path + "/login", status_code=302)
+                return RedirectResponse(base + "/login", status_code=302)
             request.state.user = user
             reset = current_user_id.set(user["id"] if user else None)
             try:
                 response = await call_next(request)
             finally:
                 current_user_id.reset(reset)
+            location = response.headers.get("location")
+            if location:
+                response.headers["location"] = with_base(location, base)
             if token_cookie:
                 response.set_cookie(SESSION_COOKIE_ACCESS, token_cookie, httponly=True, samesite="lax", path="/")
             return response

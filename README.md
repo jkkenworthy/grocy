@@ -59,6 +59,14 @@ GROCY_CURRENCY=EUR GROCY_FEATURE_FLAG_CHORES=false python -m grocy
 
 See `grocy/config.py` for all available settings and their defaults.
 
+#### Behind a reverse proxy
+
+- `base_path`: serve Grocy under a URL prefix, e.g. `/grocy`
+- `base_path_header`: take the URL prefix per request from a header instead, e.g. `X-Ingress-Path` (Home Assistant ingress)
+- `reverse_proxy_auth_header`: log in the user named in this header, e.g. `Remote-User`; unknown users are created on first use
+
+Only set the two header settings when the proxy always sets or strips those headers, otherwise any client can send them.
+
 ### Running the tests
 
 ```bash

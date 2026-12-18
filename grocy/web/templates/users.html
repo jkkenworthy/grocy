@@ -7,12 +7,12 @@
   <tbody>
   {% for u in rows %}
     <tr><td>{{ u.username }}</td><td>{{ u.display_name }}</td>
-    <td>{% if u.id != user.id %}<form method="post" action="/users/{{ u.id }}/delete" onsubmit="return confirm('Delete this user?')"><button class="danger">Delete</button></form>{% endif %}</td></tr>
+    <td>{% if u.id != user.id %}<form method="post" action="{{ base }}/users/{{ u.id }}/delete" onsubmit="return confirm('Delete this user?')"><button class="danger">Delete</button></form>{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 <h2>Create user</h2>
-<form method="post" action="/users" class="stacked">
+<form method="post" action="{{ base }}/users" class="stacked">
   <label>Username <input name="username" required></label>
   <label>First name <input name="first_name"></label>
   <label>Last name <input name="last_name"></label>

@@ -15,18 +15,18 @@
     {% set qu = quantity_units.get(r.product.qu_id_stock) %}
     <tr class="{{ 'row-bad' if r.best_before_date and r.best_before_date < today }}">
       <td class="actions">
-        <form method="post" action="/stockoverview/quick/consume/{{ r.product_id }}"><button title="Consume {{ r.product.quick_consume_amount|amount }}">Consume</button></form>
-        <form method="post" action="/stockoverview/quick/consumeall/{{ r.product_id }}"><button title="Consume all">All</button></form>
-        {% if cfg.feature_flag_stock_product_opened_tracking %}<form method="post" action="/stockoverview/quick/open/{{ r.product_id }}"><button>Open</button></form>{% endif %}
+        <form method="post" action="{{ base }}/stockoverview/quick/consume/{{ r.product_id }}"><button title="Consume {{ r.product.quick_consume_amount|amount }}">Consume</button></form>
+        <form method="post" action="{{ base }}/stockoverview/quick/consumeall/{{ r.product_id }}"><button title="Consume all">All</button></form>
+        {% if cfg.feature_flag_stock_product_opened_tracking %}<form method="post" action="{{ base }}/stockoverview/quick/open/{{ r.product_id }}"><button>Open</button></form>{% endif %}
       </td>
-      <td><a href="/stockentries?product_id={{ r.product_id }}">{{ r.product.name }}</a></td>
+      <td><a href="{{ base }}/stockentries?product_id={{ r.product_id }}">{{ r.product.name }}</a></td>
       <td>{{ r.amount|amount }} {{ (qu.name_plural if r.amount != 1 else qu.name) if qu else '' }}
         {% if r.amount_opened %}<small>({{ r.amount_opened|amount }} opened)</small>{% endif %}</td>
       <td>{{ '%.2f'|format(r.value or 0) }} {{ cfg.currency }}</td>
       <td>{{ '' if r.best_before_date == '2999-12-31' else r.best_before_date }}</td>
     </tr>
   {% else %}
-    <tr><td colspan="5">Nothing in stock yet - start with a <a href="/purchase">purchase</a>.</td></tr>
+    <tr><td colspan="5">Nothing in stock yet - start with a <a href="{{ base }}/purchase">purchase</a>.</td></tr>
   {% endfor %}
   </tbody>
 </table>
