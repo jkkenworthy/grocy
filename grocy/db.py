@@ -51,6 +51,10 @@ class Database:
         self._user_settings_resolver = user_settings_resolver
         self.conn.create_function("grocy_user_setting", 1, self._grocy_user_setting)
         self.conn.execute("PRAGMA foreign_keys = OFF")
+        # Grocy's triggers update the table they are defined on and rely on
+        # SQLite's default of not firing triggers recursively. Some builds
+        # (e.g. Alpine's) enable recursive triggers by default.
+        self.conn.execute("PRAGMA recursive_triggers = OFF")
         self._depth = 0
 
     def _grocy_user_setting(self, key):
