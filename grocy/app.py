@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .api.routes import router as api_router
 from .config import Config, load_config
-from .db import Database, current_user_id
+from .db import Database, check_sqlite_limits, current_user_id
 from .migrations import migrate
 from .services.auth import (
     API_KEY_TYPE_SPECIAL_PURPOSE_CALENDAR_ICAL,
@@ -116,6 +116,9 @@ def create_app(cfg: Config | None = None) -> FastAPI:
 
     db = open_db(cfg)
     try:
+        warning = check_sqlite_limits(db.conn)
+        if warning:
+            log.warning(warning)
         migrate(db, cfg)
     finally:
         db.close()

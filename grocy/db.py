@@ -19,6 +19,23 @@ current_user_id: contextvars.ContextVar[int | None] = contextvars.ContextVar("cu
 _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_\-]*$")
 
 
+REQUIRED_EXPR_DEPTH = 10000
+
+
+def check_sqlite_limits(conn: sqlite3.Connection) -> str | None:
+    """A warning when this SQLite cannot run Grocy's schema, else None."""
+    if sqlite3.sqlite_version_info < (3, 54, 0):
+        return None
+    if conn.getlimit(sqlite3.SQLITE_LIMIT_EXPR_DEPTH) >= 2000:
+        return None
+    return (
+        f"SQLite {sqlite3.sqlite_version} is built with SQLITE_MAX_EXPR_DEPTH="
+        f"{conn.getlimit(sqlite3.SQLITE_LIMIT_EXPR_DEPTH)}: since SQLite 3.54 this limits the cursors per "
+        "statement, and creating or editing products fails with \"VIEWs and/or subqueries nested too deep\". "
+        f"Use a SQLite built with -DSQLITE_MAX_EXPR_DEPTH={REQUIRED_EXPR_DEPTH} or a SQLite older than 3.54."
+    )
+
+
 def ident(name: str) -> str:
     """Validate and quote an SQL identifier (table / column name)."""
     if not _IDENT.match(name or ""):
@@ -51,10 +68,11 @@ class Database:
         self._user_settings_resolver = user_settings_resolver
         self.conn.create_function("grocy_user_setting", 1, self._grocy_user_setting)
         self.conn.execute("PRAGMA foreign_keys = OFF")
-        # Grocy's triggers update the table they are defined on and rely on
-        # SQLite's default of not firing triggers recursively. Some builds
-        # (e.g. Alpine's) enable recursive triggers by default.
-        self.conn.execute("PRAGMA recursive_triggers = OFF")
+        # SQLite 3.54+ refuses statements needing as many cursors as this limit,
+        # and Grocy's triggers on the products table need more than 1000. The
+        # limit can only be raised up to SQLITE_MAX_EXPR_DEPTH, set when SQLite
+        # was built (1000 by default), see check_sqlite_limits().
+        self.conn.setlimit(sqlite3.SQLITE_LIMIT_EXPR_DEPTH, REQUIRED_EXPR_DEPTH)
         self._depth = 0
 
     def _grocy_user_setting(self, key):

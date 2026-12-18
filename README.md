@@ -78,6 +78,7 @@ python -m pytest
 
 - Python >= 3.11
 - SQLite >= 3.40 (the version bundled with Python is normally fine)
+  - SQLite 3.54 and later limit the cursors a statement may use to `SQLITE_MAX_EXPR_DEPTH` (1000 by default), which Grocy's triggers on the products table exceed: creating or editing products then fails with "VIEWs and/or subqueries nested too deep". Use a SQLite older than 3.54, or one built with `-DSQLITE_MAX_EXPR_DEPTH=10000`; Grocy logs a warning at startup when the limit is too low
 - Recent Firefox, Chrome or Edge
 
 ## How to Update
