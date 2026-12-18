@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if can_edit %}<p><a class="button" href="/masterdata/{{ entity }}/new">Add</a></p>{% endif %}
+<table>
+  <thead><tr><th></th>{% for c in shown %}<th>{{ c|replace('_', ' ') }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="actions"><a href="/masterdata/{{ entity }}/{{ r.id }}">Edit</a>
+        {% if can_edit %}<form method="post" action="/masterdata/{{ entity }}/{{ r.id }}/delete" onsubmit="return confirm('Delete this item?')"><button class="danger">Delete</button></form>{% endif %}</td>
+      {% for c in shown %}<td>{% if c in fk_names %}{{ fk_names[c].get(r[c], '') }}{% elif c == 'description' %}{{ (r[c] or '')|striptags|truncate(80) }}{% else %}{{ r[c] if r[c] is not none }}{% endif %}</td>{% endfor %}
+    </tr>
+  {% else %}<tr><td colspan="{{ shown|length + 1 }}">Nothing here yet</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

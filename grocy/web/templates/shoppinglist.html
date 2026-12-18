@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Shopping list{% endblock %}
+{% block content %}
+<h1>Shopping list</h1>
+<form method="get" class="inline"><label>List
+  <select name="list" onchange="this.form.submit()">{% for l in lists %}<option value="{{ l.id }}" {{ 'selected' if l.id == list_id }}>{{ l.name }}</option>{% endfor %}</select></label></form>
+<div class="toolbar">
+  {% for a, label in [('missing', 'Add products below min. stock'), ('overdue', 'Add overdue products'), ('expired', 'Add expired products'), ('cleardone', 'Clear done items'), ('clear', 'Clear list')] %}
+  <form method="post" action="/shoppinglist/{{ list_id }}/action/{{ a }}"><button>{{ label }}</button></form>
+  {% endfor %}
+</div>
+<form method="post" action="/shoppinglist/{{ list_id }}/add" class="inline">
+  <select name="product_id"><option value="">(free text note)</option>{% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+  <input name="amount" type="number" step="any" min="0" value="1" style="width:6em">
+  <input name="note" placeholder="Note">
+  <button>Add</button>
+</form>
+<table>
+  <thead><tr><th></th><th>Product / note</th><th>Amount</th><th></th></tr></thead>
+  <tbody>
+  {% for i in items %}
+    <tr class="{{ 'done' if i.done }}">
+      <td><form method="post" action="/shoppinglist/item/{{ i.id }}/toggle"><button>{{ 'Undo' if i.done else 'Done' }}</button></form></td>
+      <td>{{ i.product_name or '' }}{% if i.note %} <small>{{ i.note }}</small>{% endif %}</td>
+      <td>{{ i.amount|amount }} {{ (i.qu_name_plural if i.amount != 1 else i.qu_name) or '' }}</td>
+      <td><form method="post" action="/shoppinglist/item/{{ i.id }}/delete"><button class="danger">Delete</button></form></td>
+    </tr>
+  {% else %}<tr><td colspan="4">The shopping list is empty</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Batteries{% endblock %}
+{% block content %}
+<h1>Batteries overview</h1>
+<table>
+  <thead><tr><th></th><th>Battery</th><th>Used in</th><th>Last charged</th><th>Next planned charge cycle</th></tr></thead>
+  <tbody>
+  {% for b in rows %}
+    <tr class="{{ 'row-bad' if b.next_estimated_charge_time and b.next_estimated_charge_time < now }}">
+      <td><form method="post" action="/batteriesoverview/{{ b.battery_id }}/charge"><button>Track charge cycle</button></form></td>
+      <td>{{ b.battery.name if b.battery }}</td><td>{{ b.battery.used_in if b.battery and b.battery.used_in }}</td>
+      <td>{{ b.last_tracked_time or '' }}</td>
+      <td>{{ '' if (b.next_estimated_charge_time or '').startswith('2999') else b.next_estimated_charge_time or '' }}</td>
+    </tr>
+  {% else %}<tr><td colspan="5">No batteries yet - <a href="/masterdata/batteries/new">add one</a></td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

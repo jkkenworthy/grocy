@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1>Users</h1>
+<table>
+  <thead><tr><th>Username</th><th>Name</th><th></th></tr></thead>
+  <tbody>
+  {% for u in rows %}
+    <tr><td>{{ u.username }}</td><td>{{ u.display_name }}</td>
+    <td>{% if u.id != user.id %}<form method="post" action="/users/{{ u.id }}/delete" onsubmit="return confirm('Delete this user?')"><button class="danger">Delete</button></form>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Create user</h2>
+<form method="post" action="/users" class="stacked">
+  <label>Username <input name="username" required></label>
+  <label>First name <input name="first_name"></label>
+  <label>Last name <input name="last_name"></label>
+  <label>Password <input name="password" type="password" required></label>
+  <button>Create</button>
+</form>
+{% endblock %}

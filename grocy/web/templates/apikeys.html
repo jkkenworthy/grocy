@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}API keys{% endblock %}
+{% block content %}
+<h1>API keys</h1>
+<p>Send the key in the <code>{{ header }}</code> HTTP header.</p>
+<form method="post" action="/manageapikeys/new" class="inline"><input name="description" placeholder="Description"><button>Add API key</button></form>
+<table>
+  <thead><tr><th>API key</th><th>Description</th><th>Type</th><th>Last used</th><th>Created</th><th></th></tr></thead>
+  <tbody>
+  {% for k in rows %}
+    <tr><td><code>{{ k.api_key }}</code></td><td>{{ k.description or '' }}</td><td>{{ k.key_type }}</td><td>{{ k.last_used or '' }}</td><td>{{ k.row_created_timestamp }}</td>
+    <td><form method="post" action="/manageapikeys/{{ k.id }}/delete"><button class="danger">Delete</button></form></td></tr>
+  {% else %}<tr><td colspan="6">No API keys yet</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}
