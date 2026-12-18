@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="get" class="inline">
+  <label>Product
+    <select name="product" onchange="this.form.submit()">
+      <option value="">- select -</option>
+      {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if p.id == selected }}>{{ p.name }}</option>{% endfor %}
+    </select>
+  </label>
+</form>
+{% if details %}
+<div class="card">
+  <strong>{{ details.product.name }}</strong> -
+  in stock: {{ details.stock_amount|amount }} {{ details.quantity_unit_stock.name if details.quantity_unit_stock }}
+  {% if details.stock_amount_opened %}({{ details.stock_amount_opened|amount }} opened){% endif %}
+  {% if details.next_due_date %}| next due: {{ details.next_due_date }}{% endif %}
+  {% if details.last_price %}| last price: {{ details.last_price }} {{ cfg.currency }}{% endif %}
+</div>
+<form method="post" class="stacked">
+  <input type="hidden" name="product_id" value="{{ details.product.id }}">
+  {% if action == 'inventory' %}
+    <label>New amount <input name="new_amount" type="number" step="any" min="0" required></label>
+  {% else %}
+    <label>Amount ({{ details.quantity_unit_stock.name if details.quantity_unit_stock }}) <input name="amount" type="number" step="any" min="0" value="1" required></label>
+  {% endif %}
+  {% if action in ('purchase', 'inventory') %}
+    <label>Due date <input name="best_before_date" type="date"></label>
+    <label>Price per unit <input name="price" type="number" step="any" min="0"></label>
+    <label>Location
+      <select name="location_id">{% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if l.id == details.product.location_id }}>{{ l.name }}</option>{% endfor %}</select>
+    </label>
+  {% endif %}
+  {% if action == 'purchase' %}
+    <label>Purchased date <input name="purchased_date" type="date" value="{{ today }}"></label>
+    <label>Store
+      <select name="shopping_location_id"><option value=""></option>{% for s in shopping_locations %}<option value="{{ s.id }}" {{ 'selected' if s.id == details.product.shopping_location_id }}>{{ s.name }}</option>{% endfor %}</select>
+    </label>
+    <label>Note <input name="note"></label>
+  {% endif %}
+  {% if action in ('consume', 'open') %}
+    <label>Location
+      <select name="location_id"><option value="">All locations</option>{% for l in locations %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select>
+    </label>
+  {% endif %}
+  {% if action == 'consume' %}<label class="check"><input type="checkbox" name="spoiled"> Spoiled</label>{% endif %}
+  {% if action == 'transfer' %}
+    <label>From <select name="location_id_from">{% for l in locations %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></label>
+    <label>To <select name="location_id_to">{% for l in locations %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></label>
+  {% endif %}
+  <button type="submit">OK</button>
+</form>
+{% endif %}
+{% endblock %}

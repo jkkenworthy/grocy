@@ -31,40 +31,60 @@ See the website for a list of community contributed Add-ons / Tools. &rarr; [htt
 
 ## How to Install
 
-> Checkout [Grocy Desktop](https://github.com/grocy/grocy-desktop), if you want to run Grocy without having to manage a webserver just like a normal (Windows) desktop application.
->
-> Directly download the [latest release](https://releases.grocy.info/latest-desktop) (also [available via the Microsoft Store](https://apps.microsoft.com/detail/9NWB1TRNNKSF)) - the installation is nothing more than just clicking 2 times "next".
+This version of Grocy is written in Python (FastAPI + SQLite), there is no PHP involved anymore.
 
-Grocy is technically a pretty simple PHP application, so the basic notes to get it running are:
-- Unpack the [latest release](https://releases.grocy.info/latest)
-- Copy `config-dist.php` to `data/config.php` + edit to your needs
-- Ensure that the `data` directory is writable
-- The webserver root should point to the `public` directory
-- Include `try_files $uri /index.php$is_args$query_string;` in your location block if you use nginx
-  - Or disable URL rewriting (see the option `DISABLE_URL_REWRITING` in `data/config.php`)
-- &rarr; Default login is user `admin` with password `admin`, please change the password immediately (user menu at the top right corner)
+- Python 3.11 or newer
+- Install the dependencies: `pip install -r requirements.txt`
+- Start the server: `python -m grocy --host 0.0.0.0 --port 8080`
+  - Use `--data-path /some/dir` (or the environment variable `GROCY_DATA_PATH`) to store the database and uploaded files somewhere else than `data`
+- Open `http://<host>:8080`
+- &rarr; Default login is user `admin` with password `admin`, please change the password immediately
 
-Alternatively clone this repository (the `release` branch always references the latest released version) and install Composer and Yarn dependencies manually.
+### Configuration
 
-See the website for more installation guides and troubleshooting help. &rarr; [https://grocy.info/links](https://grocy.info/links)
+Settings are read from `data/config.json` and from environment variables prefixed with `GROCY_` (environment variables win), for example:
+
+```json
+{
+  "currency": "EUR",
+  "default_locale": "de",
+  "feature_flag_chores": false,
+  "default_user_settings": { "stock_due_soon_days": 7 }
+}
+```
+
+```bash
+GROCY_CURRENCY=EUR GROCY_FEATURE_FLAG_CHORES=false python -m grocy
+```
+
+See `grocy/config.py` for all available settings and their defaults.
+
+#### Behind a reverse proxy
+
+- `base_path`: serve Grocy under a URL prefix, e.g. `/grocy`
+- `base_path_header`: take the URL prefix per request from a header instead, e.g. `X-Ingress-Path` (Home Assistant ingress)
+- `reverse_proxy_auth_header`: log in the user named in this header, e.g. `Remote-User`; unknown users are created on first use
+
+Only set the two header settings when the proxy always sets or strips those headers, otherwise any client can send them.
+
+### Running the tests
+
+```bash
+pip install -r requirements.txt pytest
+python -m pytest
+```
 
 ### Platform Support
 
-- PHP 8.5
-  - Required PHP extensions: `fileinfo`, `pdo_sqlite`, `gd`, `ctype`, `intl`, `zlib`, `mbstring`
-- SQLite >= 3.40 and <= the version included in the current stable Debian release (higher versions may or may not work)
+- Python >= 3.11
+- SQLite >= 3.40 (the version bundled with Python is normally fine)
+  - SQLite 3.54 and later limit the cursors a statement may use to `SQLITE_MAX_EXPR_DEPTH` (1000 by default), which Grocy's triggers on the products table exceed: creating or editing products then fails with "VIEWs and/or subqueries nested too deep". Use a SQLite older than 3.54, or one built with `-DSQLITE_MAX_EXPR_DEPTH=10000`; Grocy logs a warning at startup when the limit is too low
 - Recent Firefox, Chrome or Edge
-
-## How to run using Docker
-
-&rarr; https://hub.docker.com/r/linuxserver/grocy
 
 ## How to Update
 
-- Overwrite everything with the [latest release](https://releases.grocy.info/latest) while keeping the `data` directory
-- Check `config-dist.php` for new configuration options and add them to your `data/config.php` where appropriate (the default values from `config-dist.php` will be used for not in `data/config.php` defined settings)
-
-If you run Grocy on Linux, there is also `update.sh` (remember to make the script executable via `chmod +x update.sh` and ensure that you have `unzip` installed) which does exactly this and additionally creates a backup (`.tgz` archive) of the current installation in `data/backups` (backups older than 60 days will be deleted during the update).
+- Pull the latest version while keeping the `data` directory, then restart the server
+- Database schema migrations are applied automatically on startup
 
 ## Localization
 
@@ -72,7 +92,7 @@ Grocy is fully localizable - the default language is English (integrated into co
 
 You can easily help translating Grocy on [Transifex](https://explore.transifex.com/grocy/grocy/) if your language is incomplete or not available yet.
 
-The default language can be set in `data/config.php`, e. g. `Setting('DEFAULT_LOCALE', 'de');` and there is also a user setting (see the user settings page) to set a different language per user.
+The default language can be set via the `default_locale` setting (`data/config.json` or `GROCY_DEFAULT_LOCALE`). _The Python web UI is currently English only; the translation files in `localization` are kept for a future localized UI._
 
 The [pre-release demo](https://demo-prerelease.grocy.info) is available for any translation which is at least 70 % complete and will pull the translations from Transifex 10 minutes past every hour, so you can have a kind of instant preview of your contributed translations. Thank you!
 
@@ -106,9 +126,7 @@ Products can be directly added to the database via looking them up against exter
 
 This can be done in-place using the product picker workflow "External barcode lookup" (the workflow dialog is displayed when entering something unknown in any product input field) Quick video demo: <https://www.youtube.com/watch?v=-moXPA-VvGc>
 
-A plugin for [Open Food Facts](https://world.openfoodfacts.org/) is included and used by default (see the `data/config.php` option `STOCK_BARCODE_LOOKUP_PLUGIN`).
-
-See that plugin or `plugins/DemoBarcodeLookupPlugin.php` for a commented example implementation if you want to build a plugin.
+A lookup against [Open Food Facts](https://world.openfoodfacts.org/) is included (`grocy/barcode_lookup.py`) and available via the REST API endpoint `/api/stock/barcodes/external-lookup/{barcode}`.
 
 ### Input Shorthands for Date Fields
 
@@ -142,28 +160,17 @@ Grocy's web frontend is responsive and an "installable web app" ([PWA](https://e
 
 ### Database Migrations
 
-Database schema migration is done when visiting the root (`/`) route (click on the logo in the left upper edge) as needed and is also triggered automatically if the version has changed (so when an update has been made).
+Database schema migrations (the numbered SQL files in `migrations`, plus a few Python migrations in `grocy/migrations.py`) are applied automatically when the server starts. The schema is unchanged, so an existing `grocy.db` from the PHP version can be used as is.
 
 _Please note: Database migrations are supposed to work between releases, not between every commit. If you want to run the current `master` branch (which is the development version), you need to handle that (and more) yourself._
 
 ### Disable Features
 
-If you don't use certain feature sets of Grocy (for example if you don't need "Chores"), there are feature flags per major feature set to hide/disable the related UI elements (see `config-dist.php`).
-
-### Custom JS / CSS
-
-- When the file `data/custom_js.html` exists, the contents of the file will be added just before `</body>` (end of body) on every page
-- When the file `data/custom_css.html` exists, the contents of the file will be added just before `</head>` (end of head) on every page
+If you don't use certain feature sets of Grocy (for example if you don't need "Chores"), there are feature flags per major feature set to hide/disable the related UI elements (see the `feature_flag_*` settings in `grocy/config.py`).
 
 ### Demo Mode
 
-When the `MODE` setting is set to `dev`, `demo` or `prerelease`, the application will work in a demo mode which means authentication is disabled and some demo data will be generated during the database schema migration (pass the query parameter `nodemodata`, e.g. `https://grocy.example.com/?nodemodata` to skip that).
-
-### Embedded Mode
-
-When the file `embedded.txt` exists, it must contain a valid and writable path which will be used as the data directory instead of `data` and authentication will be disabled (used in [Grocy Desktop](https://github.com/grocy/grocy-desktop)).
-
-In embedded mode, settings can be overridden by text files in `data/settingoverrides`, the file name must be `<SettingName>.txt` (e. g. `BASE_URL.txt`) and the content must be the setting value (normally one single line).
+When the `mode` setting is set to `dev` or `demo` (or `disable_auth` is `true`), authentication is disabled and every request runs as the first user.
 
 ## Contributing / Say Thanks
 

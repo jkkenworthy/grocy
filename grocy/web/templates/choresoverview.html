@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Chores{% endblock %}
+{% block content %}
+<h1>Chores overview</h1>
+<table>
+  <thead><tr><th></th><th>Chore</th><th>Next estimated tracking</th><th>Last tracked</th><th>Assigned to</th></tr></thead>
+  <tbody>
+  {% for c in rows %}
+    <tr class="{{ 'row-bad' if c.next_estimated_execution_time and c.next_estimated_execution_time < now }}">
+      <td class="actions"><form method="post" action="{{ base }}/choresoverview/{{ c.chore_id }}/track"><button>Track</button></form>
+        {% if c.period_type != 'manually' %}<form method="post" action="{{ base }}/choresoverview/{{ c.chore_id }}/track"><input type="hidden" name="skipped" value="1"><button>Skip</button></form>{% endif %}</td>
+      <td>{{ c.chore_name }}</td>
+      <td>{{ '' if (c.next_estimated_execution_time or '').startswith('2999') else c.next_estimated_execution_time or '' }}</td>
+      <td>{{ c.last_tracked_time or '' }}</td>
+      <td>{{ c.next_execution_assigned_user.display_name if c.next_execution_assigned_user else '' }}</td>
+    </tr>
+  {% else %}<tr><td colspan="5">No chores yet - <a href="{{ base }}/masterdata/chores/new">add one</a></td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

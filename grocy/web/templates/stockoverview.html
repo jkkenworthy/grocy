@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Stock overview{% endblock %}
+{% block content %}
+<h1>Stock overview</h1>
+<div class="badges">
+  <span class="badge warn">{{ due|length }} due within {{ due_days }} days</span>
+  <span class="badge bad">{{ overdue|length }} overdue</span>
+  <span class="badge bad">{{ expired|length }} expired</span>
+  <span class="badge info">{{ missing|length }} below min. stock</span>
+</div>
+<table>
+  <thead><tr><th></th><th>Product</th><th>Amount</th><th>Value</th><th>Next due date</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    {% set qu = quantity_units.get(r.product.qu_id_stock) %}
+    <tr class="{{ 'row-bad' if r.best_before_date and r.best_before_date < today }}">
+      <td class="actions">
+        <form method="post" action="{{ base }}/stockoverview/quick/consume/{{ r.product_id }}"><button title="Consume {{ r.product.quick_consume_amount|amount }}">Consume</button></form>
+        <form method="post" action="{{ base }}/stockoverview/quick/consumeall/{{ r.product_id }}"><button title="Consume all">All</button></form>
+        {% if cfg.feature_flag_stock_product_opened_tracking %}<form method="post" action="{{ base }}/stockoverview/quick/open/{{ r.product_id }}"><button>Open</button></form>{% endif %}
+      </td>
+      <td><a href="{{ base }}/stockentries?product_id={{ r.product_id }}">{{ r.product.name }}</a></td>
+      <td>{{ r.amount|amount }} {{ (qu.name_plural if r.amount != 1 else qu.name) if qu else '' }}
+        {% if r.amount_opened %}<small>({{ r.amount_opened|amount }} opened)</small>{% endif %}</td>
+      <td>{{ '%.2f'|format(r.value or 0) }} {{ cfg.currency }}</td>
+      <td>{{ '' if r.best_before_date == '2999-12-31' else r.best_before_date }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5">Nothing in stock yet - start with a <a href="{{ base }}/purchase">purchase</a>.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if missing %}
+<h2>Below min. stock amount</h2>
+<ul>{% for m in missing %}<li>{{ m.name }}: {{ m.amount_missing|amount }} missing</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

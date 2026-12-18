@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Stock entries{% endblock %}
+{% block content %}
+<h1>Stock entries</h1>
+<form method="get" class="inline"><label>Product
+  <select name="product_id" onchange="this.form.submit()"><option value="">All</option>
+  {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if p.id == product_id }}>{{ p.name }}</option>{% endfor %}</select></label></form>
+<table>
+  <thead><tr><th>Product</th><th>Amount</th><th>Due date</th><th>Location</th><th>Price</th><th>Purchased</th><th>Note</th></tr></thead>
+  <tbody>
+  {% set locs = {} %}{% for l in locations %}{% set _ = locs.update({l.id: l.name}) %}{% endfor %}
+  {% for r in rows %}
+    <tr><td>{{ r.product_name }}</td><td>{{ r.amount|amount }}{% if r.open %} <small>(opened)</small>{% endif %}</td>
+    <td>{{ r.best_before_date }}</td><td>{{ locs.get(r.location_id, '') }}</td><td>{{ r.price if r.price is not none }}</td>
+    <td>{{ r.purchased_date }}</td><td>{{ r.note or '' }}</td></tr>
+  {% else %}<tr><td colspan="7">No stock entries</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

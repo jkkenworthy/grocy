@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Recipes{% endblock %}
+{% block content %}
+<h1>Recipes</h1>
+<div class="split">
+<table>
+  <thead><tr><th>Name</th><th>Servings</th><th>Requirements fulfilled</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr class="{{ 'selected' if selected and selected.id == r.id }}"><td><a href="{{ base }}/recipes?recipe={{ r.id }}">{{ r.name }}</a></td><td>{{ r.desired_servings|amount }}</td>
+    <td>{% if r.need_fulfilled %}Yes{% else %}No ({{ r.missing_products_count }} missing){% endif %}</td></tr>
+  {% else %}<tr><td colspan="3">No recipes yet - <a href="{{ base }}/masterdata/recipes/new">add one</a></td></tr>{% endfor %}
+  </tbody>
+</table>
+{% if selected %}
+<div class="card">
+  <h2>{{ selected.name }}</h2>
+  <div class="toolbar">
+    <form method="post" action="{{ base }}/recipes/{{ selected.id }}/consume"><button>Consume all ingredients</button></form>
+    <form method="post" action="{{ base }}/recipes/{{ selected.id }}/shoppinglist"><button>Put missing products on shopping list</button></form>
+    <a href="{{ base }}/masterdata/recipes/{{ selected.id }}">Edit</a>
+  </div>
+  <h3>Ingredients</h3>
+  <ul>
+  {% for pos in positions %}
+    <li>{{ pos.recipe_amount|amount }} {{ pos.product_name }} {% if pos.need_fulfilled %}&#10003;{% else %}<span class="bad">({{ pos.missing_amount|amount }} missing)</span>{% endif %}</li>
+  {% else %}<li>No ingredients - <a href="{{ base }}/masterdata/recipes_pos/new">add one</a></li>{% endfor %}
+  </ul>
+  {% if selected.description %}<h3>Preparation</h3><div>{{ selected.description|safe_html }}</div>{% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

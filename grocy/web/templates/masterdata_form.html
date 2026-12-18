@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}: {{ 'Create' if object_id == 'new' else 'Edit' }}</h1>
+<form method="post" class="stacked">
+{% for c in columns %}
+  {% set value = obj.get(c.name) if obj else none %}
+  {% set ctype = (c.type or '')|upper %}
+  {% if ctype in ('TINYINT', 'BOOLEAN') %}
+    <label class="check"><input type="checkbox" name="{{ c.name }}" {{ 'checked' if (value if obj else (c.dflt_value == '1')) }}> {{ c.name|replace('_', ' ') }}</label>
+  {% elif c.name in fk_options %}
+    <label>{{ c.name|replace('_', ' ') }}
+      <select name="{{ c.name }}"><option value=""></option>
+      {% for o in fk_options[c.name] %}<option value="{{ o.id }}" {{ 'selected' if o.id == value }}>{{ o.name }}</option>{% endfor %}</select></label>
+  {% elif c.name in choices %}
+    <label>{{ c.name|replace('_', ' ') }}
+      <select name="{{ c.name }}">{% for o in choices[c.name] %}<option {{ 'selected' if o == (value|string) }}>{{ o }}</option>{% endfor %}</select></label>
+  {% elif c.name in ('description', 'note', 'config', 'instructions') %}
+    <label>{{ c.name|replace('_', ' ') }}<textarea name="{{ c.name }}" rows="5">{{ value if value is not none }}</textarea></label>
+  {% else %}
+    <label>{{ c.name|replace('_', ' ') }}{% if c.notnull and c.dflt_value is none %} *{% endif %}
+      <input name="{{ c.name }}" value="{{ value if value is not none }}"
+        {% if ctype.startswith('INT') or ctype in ('REAL', 'DECIMAL', 'NUMERIC') %}type="number" step="any"{% elif c.name.endswith('_date') or c.name == 'day' %}type="date"{% endif %}
+        {% if c.notnull and c.dflt_value is none %}required{% endif %}></label>
+  {% endif %}
+{% endfor %}
+  <button type="submit">Save</button> <a href="{{ base }}/masterdata/{{ entity }}">Cancel</a>
+</form>
+{% endblock %}

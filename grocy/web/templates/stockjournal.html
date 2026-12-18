@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Stock journal{% endblock %}
+{% block content %}
+<h1>Stock journal</h1>
+<form method="get" class="inline"><label>Product
+  <select name="product_id" onchange="this.form.submit()"><option value="">All</option>
+  {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if p.id == product_id }}>{{ p.name }}</option>{% endfor %}</select></label></form>
+<table>
+  <thead><tr><th>Product</th><th>Amount</th><th>Booking time</th><th>Type</th><th>Location</th><th>Done by</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr class="{{ 'undone' if r.undone }}"><td>{{ r.product_name }}</td><td>{{ r.amount|amount }}</td><td>{{ r.row_created_timestamp }}</td>
+    <td>{{ r.transaction_type }}{% if r.spoiled %} (spoiled){% endif %}</td><td>{{ r.location_name or '' }}</td><td>{{ r.user_name or '' }}</td>
+    <td>{% if not r.undone %}<form method="post" action="{{ base }}/stockjournal/undo/{{ r.id }}"><button>Undo</button></form>{% else %}undone{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7">No bookings yet</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

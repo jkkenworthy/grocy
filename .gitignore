@@ -1,4 +1,6 @@
 embedded.txt
 /.release
-/packages
-/public/packages
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
